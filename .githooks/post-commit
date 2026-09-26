@@ -1,0 +1,17 @@
+#!/bin/sh
+# Publish each completed commit. Set CHATENGINE_SKIP_AUTO_PUSH=1 for a local-only commit.
+if [ "${CHATENGINE_SKIP_AUTO_PUSH:-}" = "1" ]; then
+    exit 0
+fi
+
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+remote=$(git config --get "branch.${branch}.remote")
+if [ -z "$remote" ]; then
+    remote=origin
+fi
+
+echo "Publishing ${branch} to ${remote}..."
+if ! git push "$remote" "HEAD:${branch}"; then
+    echo "Automatic push failed; the commit remains local. Run: git push ${remote} ${branch}" >&2
+    exit 1
+fi

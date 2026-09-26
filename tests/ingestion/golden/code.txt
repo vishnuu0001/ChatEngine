@@ -1,0 +1,6 @@
+Run this:
+
+```
+curl /api/v1
+echo done
+```

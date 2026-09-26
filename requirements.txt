@@ -1,0 +1,11 @@
+# Pinned runtime dependencies. Ranges live in pyproject.toml.
+asyncpg==0.31.0
+beautifulsoup4==4.13.4
+fastapi==0.115.12
+httpx==0.28.1
+pydantic==2.11.5
+pydantic-settings==2.9.1
+pypdf==6.1.1
+regex==2024.11.6
+typer==0.15.4
+uvicorn==0.34.2

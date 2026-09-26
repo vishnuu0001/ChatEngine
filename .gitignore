@@ -1,0 +1,14 @@
+# Secrets and local configuration
+.env
+
+# Runtime data
+data/*
+!data/.gitkeep
+
+# Python tooling
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

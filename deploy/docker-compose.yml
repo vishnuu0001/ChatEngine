@@ -1,0 +1,116 @@
+# Runs the frontend micro UI, four backend services and PostgreSQL/pgvector.
+#   docker compose --env-file ../.env -f deploy/docker-compose.yml up --build
+# Only the frontend is published; backend services are reachable inside the network only.
+
+x-service: &service
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  restart: unless-stopped
+  environment: &common-env
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    CHATENGINE_INTERNAL_TOKEN: ${CHATENGINE_INTERNAL_TOKEN:?set a shared secret for service-to-service calls}
+    CHATENGINE_INGESTION_URL: http://ingestion:8000
+    CHATENGINE_RETRIEVAL_URL: http://retrieval:8000
+    CHATENGINE_ANSWER_URL: http://answer:8000
+    CHATENGINE_GATEWAY_URL: http://gateway:8000
+
+services:
+  # Frontend Services
+  frontend:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: frontend
+      FRONTEND_API_TIMEOUT_SECONDS: ${FRONTEND_API_TIMEOUT_SECONDS:-900}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8097}:8000"
+    depends_on: [gateway]
+    labels:
+      chatengine.category: "Frontend Services"
+      chatengine.type: "Micro UI"
+
+  # Backend Services
+  gateway:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: gateway
+      CHATENGINE_AUTH_REQUIRED: ${CHATENGINE_AUTH_REQUIRED:-true}
+      CHATENGINE_PORTAL_SESSION_URL: ${CHATENGINE_PORTAL_SESSION_URL:-http://host.docker.internal:5001/api/auth/session}
+    depends_on: [ingestion, retrieval, answer]
+    labels:
+      chatengine.category: "Backend Services"
+      chatengine.type: "Async API"
+
+  ingestion:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: ingestion
+      CONFLUENCE_BASE_URL: ${CONFLUENCE_BASE_URL}
+      CONFLUENCE_EMAIL: ${CONFLUENCE_EMAIL}
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN}
+      CONFLUENCE_ROOT_FOLDER_ID: ${CONFLUENCE_ROOT_FOLDER_ID}
+      CONFLUENCE_SPACE_KEY: ${CONFLUENCE_SPACE_KEY:-}
+      CHATENGINE_DATABASE_PATH: /app/data/confluence_rag.sqlite3
+      MAX_ATTACHMENT_BYTES: ${MAX_ATTACHMENT_BYTES:-26214400}
+    volumes:
+      - ingestion-data:/app/data
+    labels:
+      chatengine.category: "Backend Services"
+      chatengine.type: "Async API"
+
+  retrieval:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: retrieval
+      CHATENGINE_VECTOR_DATABASE_URL: postgresql://chatengine:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/chatengine
+      TOP_K: ${TOP_K:-8}
+      MATCH_SIMPLE_PLURALS: ${MATCH_SIMPLE_PLURALS:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    labels:
+      chatengine.category: "Backend Services"
+      chatengine.type: "Async API"
+
+  answer:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: answer
+      OLLAMA_HOST: ${OLLAMA_HOST_FROM_DOCKER:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      CHATENGINE_MODEL_LOCK: /app/model.lock
+      CHATENGINE_CACHE_PATH: /app/data/answer_cache.sqlite3
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      GROUNDING_THRESHOLD: ${GROUNDING_THRESHOLD:-0.60}
+    volumes:
+      - answer-data:/app/data
+      - ../model.lock:/app/model.lock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    labels:
+      chatengine.category: "Backend Services"
+      chatengine.type: "Async API"
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chatengine
+      POSTGRES_USER: chatengine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatengine -d chatengine"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  ingestion-data:
+  answer-data:
+  postgres-data:

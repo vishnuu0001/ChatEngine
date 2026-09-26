@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>StratIQ ChatEngine</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="history-sidebar" class="history-sidebar" aria-label="Chat history">
+      <div class="sidebar-brand">
+        <span class="brand-mark">S</span>
+        <div><strong>ChatEngine</strong><span>Confluence assistant</span></div>
+      </div>
+      <button id="new-chat" class="new-chat" type="button"><span aria-hidden="true">＋</span> New chat</button>
+      <div class="history-heading">Recent chats</div>
+      <nav id="history-list" class="history-list"></nav>
+      <div class="sidebar-footer">History is saved for your portal account on this browser.</div>
+    </aside>
+
+    <section class="chat-workspace">
+      <header class="workspace-header">
+        <button id="sidebar-toggle" class="icon-button mobile-only" type="button" aria-label="Toggle chat history">☰</button>
+        <div class="workspace-title">
+          <span id="conversation-title">New conversation</span>
+          <small>Confluence Knowledge Assistant</small>
+        </div>
+        <div id="health" class="status-pill">Checking service…</div>
+      </header>
+
+      <section class="context-bar" aria-label="Knowledge source controls">
+        <label>
+          <span>Knowledge snapshot</span>
+          <select id="snapshot"><option value="">Latest snapshot</option></select>
+        </label>
+        <button id="sync" type="button">Refresh now</button>
+      </section>
+
+      <main id="messages" class="conversation" aria-live="polite"></main>
+
+      <div class="composer-wrap">
+        <form id="ask-form" class="composer" autocomplete="off">
+          <textarea id="question" rows="1" placeholder="Message ChatEngine" aria-label="Message ChatEngine"
+            autocomplete="off" spellcheck="false" data-gramm="false" data-gramm_editor="false"
+            data-enable-grammarly="false" required></textarea>
+          <button id="send" type="submit" aria-label="Send message"><span aria-hidden="true">↑</span></button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
